@@ -1,4 +1,4 @@
-export type IslandMode = "hidden" | "pill" | "panel" | "panel-search";
+export type IslandMode = "hidden" | "pill" | "panel" | "panel-search" | "panel-queue";
 
 export class IslandFSM {
   private current: IslandMode = "hidden";
@@ -15,7 +15,11 @@ export class IslandFSM {
 
   setPlaying(playing: boolean): void {
     this.isMusicPlaying = playing;
-    if (this.current !== "panel" && this.current !== "panel-search") {
+    if (
+      this.current !== "panel" &&
+      this.current !== "panel-search" &&
+      this.current !== "panel-queue"
+    ) {
       this.transition(playing ? "pill" : "hidden");
     }
   }
@@ -24,8 +28,12 @@ export class IslandFSM {
     this.transition("panel");
   }
 
-  expandSearch(): void {
+  openSearch(): void {
     this.transition("panel-search");
+  }
+
+  expandSearch(): void {
+    this.openSearch();
   }
 
   collapseSearch(): void {
@@ -34,9 +42,18 @@ export class IslandFSM {
     }
   }
 
+  openQueue(): void {
+    this.transition("panel-queue");
+  }
+
+  closeQueue(): void {
+    if (this.current === "panel-queue") {
+      this.transition("panel");
+    }
+  }
+
   collapse(): void {
-    // When collapsed, return to pill first (Coucou behavior)
-    this.transition("pill");
+    this.transition(this.isMusicPlaying ? "pill" : "hidden");
   }
 
   hide(): void {
@@ -44,7 +61,11 @@ export class IslandFSM {
   }
 
   toggle(): void {
-    if (this.current === "panel" || this.current === "panel-search") {
+    if (
+      this.current === "panel" ||
+      this.current === "panel-search" ||
+      this.current === "panel-queue"
+    ) {
       this.collapse();
     } else {
       this.expand();

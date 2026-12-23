@@ -1,13 +1,14 @@
 import { Spring } from "../core/anim";
 import { invoke } from "@tauri-apps/api/core";
 import type { IslandMode } from "./fsm";
-import type { PanelWidthPreset } from "../core/config";
 
-interface IslandConfig {
+interface IslandSize {
   w: number;
   h: number;
   r: number;
 }
+
+export type PanelWidthOption = "compact" | "standard" | "expanded" | "default" | "wide";
 
 export class IslandView {
   private readonly el: HTMLElement;
@@ -16,7 +17,6 @@ export class IslandView {
   private readonly springR = new Spring(6, 0.5, 0.72);
   private isAnimating = false;
   private lastIpcTime = 0;
-  private notchOffset = 0;
   private currentMode: IslandMode = "hidden";
   private panelWidthPx = 580;
 
@@ -29,32 +29,30 @@ export class IslandView {
     let damping = 0.72;
     if (speed === "snappy") {
       response = 0.35;
-      damping = 0.70;
+      damping = 0.7;
     } else if (speed === "gentle") {
-      response = 0.70;
-      damping = 0.80;
+      response = 0.7;
+      damping = 0.8;
     }
     this.springW.configure(response, damping);
     this.springH.configure(response, damping);
     this.springR.configure(response, damping);
   }
 
-  setNotchOffset(offsetPx: number): void {
-    this.notchOffset = offsetPx;
-    this.el.style.top = `${offsetPx}px`;
-    this.syncBounds(this.springW.value, this.springH.value);
-  }
-
-  setPanelWidth(preset: PanelWidthPreset): void {
+  setPanelWidth(preset: PanelWidthOption): void {
     if (preset === "compact") {
-      this.panelWidthPx = 520;
-    } else if (preset === "expanded") {
+      this.panelWidthPx = 540;
+    } else if (preset === "expanded" || preset === "wide") {
       this.panelWidthPx = 640;
     } else {
       this.panelWidthPx = 580;
     }
 
-    if (this.currentMode === "panel" || this.currentMode === "panel-search") {
+    if (
+      this.currentMode === "panel" ||
+      this.currentMode === "panel-search" ||
+      this.currentMode === "panel-queue"
+    ) {
       this.springW.set(this.panelWidthPx);
       this.syncBounds(this.panelWidthPx, this.springH.value);
       if (!this.isAnimating) {
@@ -64,36 +62,31 @@ export class IslandView {
     }
   }
 
-  setCornerRadius(_preset: "pill" | "curved" | "compact"): void {
-    // Notch design uses locked radii (17px pill / 28px panel)
-  }
-
-  private getConfigForMode(mode: IslandMode): IslandConfig {
+  private getConfigForMode(mode: IslandMode): IslandSize {
     if (mode === "hidden") {
       return { w: 240, h: 6, r: 6 };
     }
     if (mode === "pill") {
-      return { w: 280, h: 34, r: 17 };
+      return { w: 280, h: 36, r: 18 };
     }
     if (mode === "panel") {
-      return { w: this.panelWidthPx, h: 136, r: 28 };
+      return { w: this.panelWidthPx, h: 144, r: 24 };
     }
-    // panel-search
-    return { w: this.panelWidthPx, h: 287, r: 28 };
+    // panel-search & panel-queue
+    return { w: this.panelWidthPx, h: 304, r: 24 };
   }
 
   setMode(mode: IslandMode): void {
     this.currentMode = mode;
     const target = this.getConfigForMode(mode);
+    const expanding = target.w > this.springW.value || target.h > this.springH.value;
     this.springW.set(target.w);
     this.springH.set(target.h);
     this.springR.set(target.r);
 
     this.el.className = `island state-${mode}`;
 
-    // Only send immediate update to backend on expanding so hit-test is ready instantly;
-    // on collapse, let tick step down smoothly so cursor bounds don't snap prematurely
-    if (target.w > this.springW.value || target.h > this.springH.value) {
+    if (expanding) {
       this.syncBounds(target.w, target.h);
     }
 
@@ -108,7 +101,7 @@ export class IslandView {
     const x = Math.max(0, (winW - w) / 2);
     invoke("update_island_shape", {
       x,
-      y: this.notchOffset,
+      y: 0,
       w,
       h,
       collapsed: h < 40,
@@ -130,7 +123,6 @@ export class IslandView {
 
     const allSettled = settledW && settledH && settledR;
 
-    // Throttle IPC to max once per 50ms, or when fully settled
     if (allSettled || time - this.lastIpcTime >= 50) {
       this.lastIpcTime = time;
       this.syncBounds(w, h);

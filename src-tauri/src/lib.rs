@@ -1,9 +1,10 @@
+pub mod innertube;
+pub mod proxy;
 pub mod tray;
 pub mod updater;
 pub mod window;
-pub mod ytdlp;
 
-use tauri::{AppHandle, Builder, Manager, WindowEvent};
+use tauri::{AppHandle, Builder, Manager, State, WindowEvent};
 
 pub fn open_settings_window(app: &AppHandle) {
     if let Some(win) = app.get_webview_window("settings") {
@@ -26,23 +27,45 @@ fn close_settings(app: AppHandle) {
 }
 
 #[tauri::command]
-async fn get_yt_dlp_status() -> Result<ytdlp::YtDlpStatus, String> {
-    ytdlp::check_status().await
+async fn search_music(
+    query: String,
+    engine: State<'_, innertube::MusicEngine>,
+) -> Result<Vec<innertube::TrackMetadata>, String> {
+    engine.search_songs(&query).await
 }
 
 #[tauri::command]
-async fn install_yt_dlp() -> Result<(), String> {
-    ytdlp::download_ytdlp().await
+async fn get_stream_url(
+    video_id: String,
+    engine: State<'_, innertube::MusicEngine>,
+    proxy: State<'_, proxy::ProxyState>,
+) -> Result<innertube::StreamPayload, String> {
+    let _ = engine.resolve_stream(&video_id, false).await?;
+    Ok(innertube::StreamPayload {
+        stream_url: format!("http://127.0.0.1:{}/stream/{}", proxy.port, video_id.trim()),
+        title: String::new(),
+        artist: String::new(),
+        thumbnail_url: None,
+        duration_secs: None,
+    })
 }
 
 #[tauri::command]
-async fn search_music(query: String) -> Result<Vec<ytdlp::TrackMetadata>, String> {
-    ytdlp::search_tracks(query).await
+async fn get_up_next(
+    video_id: String,
+    engine: State<'_, innertube::MusicEngine>,
+) -> Result<Vec<innertube::TrackMetadata>, String> {
+    engine.get_up_next(&video_id).await
 }
 
 #[tauri::command]
-async fn get_stream_url(video_id: String) -> Result<ytdlp::StreamPayload, String> {
-    ytdlp::extract_stream_url(video_id).await
+async fn prefetch_track(
+    video_id: String,
+    engine: State<'_, innertube::MusicEngine>,
+) -> Result<(), String> {
+    innertube::MusicEngine::validate_video_id(video_id.trim())?;
+    engine.prefetch_stream(video_id.trim().to_string());
+    Ok(())
 }
 
 #[tauri::command]
@@ -140,12 +163,22 @@ fn set_launch_at_startup(enable: bool) -> Result<(), String> {
 }
 
 pub fn run() {
+    let engine = innertube::MusicEngine::new();
+    let engine_for_setup = engine.clone();
+
     Builder::default()
         .manage(window::WindowManager::new())
-        .setup(|app| {
+        .manage(engine)
+        .setup(move |app| {
             let handle = app.handle().clone();
             window::setup_window(&handle);
             let _ = tray::build_tray(&handle);
+
+            let proxy_state = tauri::async_runtime::block_on(proxy::start_proxy(engine_for_setup.clone()))
+                .expect("failed to start local audio proxy");
+            app.manage(proxy_state);
+            engine_for_setup.warmup();
+
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -157,10 +190,10 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            get_yt_dlp_status,
-            install_yt_dlp,
             search_music,
             get_stream_url,
+            get_up_next,
+            prefetch_track,
             update_island_shape,
             open_settings,
             close_settings,
