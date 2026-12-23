@@ -35,9 +35,9 @@
   --kk-ambient-opacity: 0.12;
   --kk-panel-width: 580px;
 
-  /* Theme-aware glass variables (light defaults — let native Win32 Acrylic show through) */
-  --kk-shell-bg: linear-gradient(180deg, rgba(237, 245, 249, 0.62) 0%, rgba(220, 235, 242, 0.56) 100%);
-  --kk-hidden-bg: rgba(244, 249, 252, 0.68);
+  /* Theme-aware glass variables (light defaults) */
+  --kk-shell-bg: linear-gradient(180deg, rgba(237, 245, 249, 0.88) 0%, rgba(220, 235, 242, 0.82) 100%);
+  --kk-hidden-bg: rgba(244, 249, 252, 0.85);
   --kk-wake-bar: rgba(18, 43, 64, 0.25);
   --kk-control-bg: rgba(255, 255, 255, 0.45);
   --kk-control-hover-bg: rgba(255, 255, 255, 0.78);
@@ -65,8 +65,8 @@
   --color-on-inverted: #0D151C;
   --shadow-tile: 0 12px 32px rgba(0, 0, 0, 0.38), 0 1px 3px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   --shadow-fab: 0 6px 20px rgba(196, 242, 97, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.45);
-  --kk-shell-bg: linear-gradient(180deg, rgba(20, 31, 42, 0.66) 0%, rgba(13, 21, 28, 0.60) 100%);
-  --kk-hidden-bg: rgba(18, 28, 38, 0.72);
+  --kk-shell-bg: linear-gradient(180deg, rgba(20, 31, 42, 0.90) 0%, rgba(13, 21, 28, 0.86) 100%);
+  --kk-hidden-bg: rgba(18, 28, 38, 0.88);
   --kk-wake-bar: rgba(214, 238, 247, 0.35);
   --kk-control-bg: rgba(255, 255, 255, 0.08);
   --kk-control-hover-bg: rgba(255, 255, 255, 0.16);

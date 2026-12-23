@@ -91,7 +91,7 @@ window.addEventListener("DOMContentLoaded", () => {
   function render() {
     const totalSecs = 214;
     const curSecs = Math.round((previewScrubPct / 100) * totalSecs);
-    const version = updateData?.current_version || "1.2.0";
+    const version = updateData?.current_version || "1.3.0";
 
     container.innerHTML = `
       <header class="settings-topbar">

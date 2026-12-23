@@ -1,15 +1,48 @@
-# KitKat Music
+<p align="center">
+  <img src="public/logo.png" alt="KitKat Music Logo" width="120" height="120" />
+</p>
 
-Dynamic Island desktop music player for Windows built with Tauri v2, Rust, TypeScript, and Vite.
+<h1 align="center">KitKat Music</h1>
 
-## Architecture
+<p align="center">
+  <strong>Dynamic Island Desktop Music Player for Windows</strong>
+</p>
 
-- **Desktop shell:** Tauri v2 (`island` frameless transparent `640x360` overlay + `settings` `640x720` window).
-- **Audio backend:** Persistent in-process Rust InnerTube client (`src-tauri/src/innertube.rs`) using `innertube-rs` with a 30-minute stream cache, Up-Next radio resolution, and background prefetching.
-- **Local proxy:** In-process `axum` HTTP proxy bound to `127.0.0.1:0` (`src-tauri/src/proxy.rs`) supporting `Range` seeking, CORS headers, chunked streaming, and automatic `403` URL refresh.
-- **Windowing:** Fixed scaled overlay positioned at top center with Win32 `GetCursorPos` / `GetAsyncKeyState` click-through and click-outside detection (`src-tauri/src/window.rs`).
-- **Playback & visualizer:** HTML5 `<audio>` (`crossOrigin="anonymous"`) routed through a Web Audio `AnalyserNode` for real-time pill EQ, queue/shuffle/repeat/auto-advance, persisted volume, and OS `navigator.mediaSession` controls.
-- **Design system:** **Sky Glass Minimal** (`DESIGN.md`) with frosted sky surfaces, `Inter` typography, Sky Blue (`#4CC3F7`) active accents, Sunlit Lime (`#C4F261`) play/pause pill, and inverted ink (`#12161A`) primary CTAs.
+<p align="center">
+  <img src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-0078D6?logo=windows&logoColor=white" alt="Platform" />
+  <img src="https://img.shields.io/badge/Framework-Tauri%20v2-24C8D8?logo=tauri&logoColor=white" alt="Tauri v2" />
+  <img src="https://img.shields.io/badge/Rust-2021-DEA584?logo=rust&logoColor=white" alt="Rust" />
+  <img src="https://img.shields.io/badge/TypeScript-5.6-3178C6?logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white" alt="Vite" />
+  <img src="https://img.shields.io/badge/Version-v1.3.0-4CC3F7" alt="Version" />
+  <img src="https://img.shields.io/badge/License-MIT-C4F261" alt="License MIT" />
+</p>
+
+---
+
+## Overview
+
+KitKat Music is a lightweight Dynamic Island music player for Windows built with Tauri v2, Rust, TypeScript, and Vite. It rests at the top edge of your screen and expands into a frosted glass player with native Win32 Acrylic blur, fast search, queue controls, and light/dark themes.
+
+## Key Features
+
+- **Dynamic Island States:** Morphs smoothly between hidden wake bar (`240x6`), compact pill (`280x36`), expanded player (`540|580|640 x 144`), search drawer (`304px`), and queue drawer (`304px`) using custom spring physics.
+- **Transparent Overlay & Click-Through:** Fixed `640x360` scaled frameless overlay with Win32 `GetCursorPos` / `GetAsyncKeyState` click-through and click-outside collapse.
+- **In-Process Rust Streaming Engine:** Persistent `innertube-rs` client (`src-tauri/src/innertube.rs`) with 30-minute / 64-entry stream caching, in-flight deduplication, radio Up-Next fetching, and background track prefetching.
+- **Local `axum` Audio Proxy:** Binds `127.0.0.1:0` (`src-tauri/src/proxy.rs`) with `Range` seeking, CORS headers, chunked streaming, and automatic `403` URL refresh.
+- **Real-Time Visualizer & Queue:** HTML5 `<audio>` (`crossOrigin="anonymous"`) routed through Web Audio `AnalyserNode` for live pill EQ (`Bars`, `Wave`, `Pulse`, `Off`), shuffle/repeat/auto-advance, persisted volume, and `navigator.mediaSession` media keys.
+- **Sky Glass Minimal UI:** Light and Dark glass modes, `Inter` typography, Sky Blue (`#4CC3F7`) active accents, Sunlit Lime (`#C4F261`) play/pause pill, custom CSS tooltips, and live interactive Settings preview.
+- **System Tray & Updates:** Tray menu to toggle island, open Settings, check GitHub Releases updates, or quit; optional Windows startup registry entry.
+
+## Tech Stack
+
+| Layer | Technology |
+| :--- | :--- |
+| Desktop Runtime | Tauri v2 |
+| Backend | Rust (`tokio`, `axum`, `reqwest`, `innertube-rs`, `windows`) |
+| Frontend | Vanilla TypeScript, Vanilla CSS, Vite 6 |
+| Audio | HTML5 `<audio>` + Web Audio `AnalyserNode` + Media Session API |
+| OS Integration | Win32 `GetCursorPos`, `GetAsyncKeyState`, transparent always-on-top overlay |
 
 ## Development
 
@@ -26,12 +59,15 @@ npm run build
 npm test
 ```
 
-## Keyboard & Interaction
+## Controls
 
-- `Space`: Play / Pause (when island panel or queue drawer is expanded and focus is not in an input/button).
-- `Escape`: Step back one state (`panel-search` / `panel-queue` -> `panel` -> `pill` / `hidden`).
-- Media keys: Play/Pause, Next Track, Previous Track, Seek via `navigator.mediaSession`.
+| Action | Control |
+| :--- | :--- |
+| Play / Pause | `Space` (when panel or queue is expanded) or Media Play/Pause key |
+| Previous / Next Track | Media Previous/Next keys or transport buttons |
+| Step Back / Collapse | `Escape` or click outside the island |
+| Open Settings | Gear button in island header or system tray menu |
 
 ## License
 
-MIT License ([LICENSE](LICENSE)).
+Released under the [MIT License](LICENSE).
